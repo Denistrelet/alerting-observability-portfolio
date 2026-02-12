@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: obs-demo-app
+    ports:
+      - "8000:8000"
+
+  webhook:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: obs-webhook-receiver
+    command: ["python", "app/webhook_receiver.py"]
+    ports:
+      - "9001:9001"
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: obs-prometheus
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - app
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    container_name: obs-alertmanager
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+    depends_on:
+      - webhook
